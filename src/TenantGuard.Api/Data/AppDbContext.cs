@@ -18,6 +18,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    public DbSet<User> Users => Set<User>();
+
     // EF Core parameterizes this per query, so one compiled model serves every tenant. With no tenant the filter
     // compares against null and matches nothing: a missing tenant fails closed, not open.
     private Guid? CurrentTenantId => tenant.TenantId;
@@ -44,6 +46,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             e.HasOne(t => t.Project).WithMany(p => p.Tasks).HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.Cascade);
             // A child is isolated through its parent rather than a duplicated TenantId column.
             e.HasQueryFilter(TenantFilter, t => t.Project.TenantId == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<User>(e =>
+        {
+            e.HasIndex(u => u.NormalizedEmail).IsUnique();
+            e.Property(u => u.Email).HasMaxLength(256);
+            e.Property(u => u.NormalizedEmail).HasMaxLength(256);
+            e.Property(u => u.Role).HasMaxLength(50);
+            e.HasOne<Tenant>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(TenantFilter, u => u.TenantId == CurrentTenantId);
         });
 
         modelBuilder.Entity<AuditEntry>(e =>

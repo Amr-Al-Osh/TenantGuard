@@ -95,6 +95,7 @@ public static class AuditTrail
     private static Guid? TenantOf(EntityEntry entry) => entry.Entity switch
     {
         Tenant tenant => tenant.Id,
+        User user => user.TenantId,
         ITenantOwned owned => owned.TenantId,
         ProjectTask task => task.Project?.TenantId,
         _ => null,
