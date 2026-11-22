@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TenantGuard.Api/TenantGuard.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TenantGuard.Tests/TenantGuard.Tests.csproj" />
+  </Folder>
+</Solution>
