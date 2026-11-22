@@ -4,7 +4,8 @@ using TenantGuard.Api.Tenancy;
 
 namespace TenantGuard.Api.Data;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenant) : DbContext(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenant, TimeProvider? clock = null)
+    : DbContext(options)
 {
     /// <summary>Name of the tenant query filter, for the rare query that has to look across tenants.</summary>
     public const string TenantFilter = "Tenant";
@@ -14,6 +15,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
+
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     // EF Core parameterizes this per query, so one compiled model serves every tenant. With no tenant the filter
     // compares against null and matches nothing: a missing tenant fails closed, not open.
@@ -42,18 +45,35 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             // A child is isolated through its parent rather than a duplicated TenantId column.
             e.HasQueryFilter(TenantFilter, t => t.Project.TenantId == CurrentTenantId);
         });
+
+        modelBuilder.Entity<AuditEntry>(e =>
+        {
+            e.HasIndex(a => new { a.TenantId, a.OccurredAt });
+            e.Property(a => a.Entity).HasMaxLength(100);
+            e.Property(a => a.EntityId).HasMaxLength(100);
+            e.Property(a => a.Action).HasMaxLength(20);
+            e.Property(a => a.CorrelationId).HasMaxLength(100);
+            e.HasQueryFilter(TenantFilter, a => a.TenantId == CurrentTenantId);
+        });
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        ApplyTenantRules();
+        BeforeSave();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        ApplyTenantRules();
+        BeforeSave();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    // SaveChanges runs in one transaction, so the audit rows added here commit or roll back with the change.
+    private void BeforeSave()
+    {
+        ApplyTenantRules();
+        AuditEntries.AddRange(AuditTrail.Collect(ChangeTracker, tenant, clock ?? TimeProvider.System));
     }
 
     /// <summary>

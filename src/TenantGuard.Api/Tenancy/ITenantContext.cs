@@ -13,6 +13,9 @@ public interface ITenantContext
 
     Guid? UserId { get; }
 
+    /// <summary>Ties log lines and audit rows from one request together.</summary>
+    string? CorrelationId => null;
+
     Guid RequiredTenantId => TenantId ?? throw new TenantRequiredException();
 }
 

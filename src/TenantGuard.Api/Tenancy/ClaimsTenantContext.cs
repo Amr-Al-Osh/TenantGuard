@@ -14,6 +14,8 @@ public sealed class ClaimsTenantContext(IHttpContextAccessor accessor) : ITenant
 
     public Guid? UserId => Read(ClaimTypes.NameIdentifier);
 
+    public string? CorrelationId => accessor.HttpContext?.TraceIdentifier;
+
     private Guid? Read(string type)
     {
         var principal = accessor.HttpContext?.User;
