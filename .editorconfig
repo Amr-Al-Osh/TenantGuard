@@ -17,3 +17,7 @@ csharp_prefer_braces = when_multiline:suggestion
 dotnet_style_qualification_for_field = false:suggestion
 # Test method names read better with underscores.
 dotnet_diagnostic.CA1707.severity = none
+
+[tests/**.cs]
+# Constant arrays in assertions are clearer inline; the allocation does not matter in tests.
+dotnet_diagnostic.CA1861.severity = none
