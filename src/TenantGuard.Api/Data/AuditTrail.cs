@@ -21,9 +21,10 @@ public static class AuditTrail
         var now = clock.GetUtcNow();
         var entries = new List<AuditEntry>();
 
+        // Refresh tokens change on every refresh and hold nothing worth auditing beyond their hash.
         foreach (var entry in tracker.Entries())
         {
-            if (entry.Entity is AuditEntry || entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            if (entry.Entity is AuditEntry or RefreshToken || entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
             {
                 continue;
             }

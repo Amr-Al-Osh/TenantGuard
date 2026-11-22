@@ -20,6 +20,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     // EF Core parameterizes this per query, so one compiled model serves every tenant. With no tenant the filter
     // compares against null and matches nothing: a missing tenant fails closed, not open.
     private Guid? CurrentTenantId => tenant.TenantId;
@@ -56,6 +58,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             e.Property(u => u.Role).HasMaxLength(50);
             e.HasOne<Tenant>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(TenantFilter, u => u.TenantId == CurrentTenantId);
+        });
+
+        // Looked up by hash before any tenant is known, so no tenant filter; the user it points to is what counts.
+        modelBuilder.Entity<RefreshToken>(e =>
+        {
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.FamilyId);
+            e.Property(t => t.TokenHash).HasMaxLength(64);
+            e.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AuditEntry>(e =>
