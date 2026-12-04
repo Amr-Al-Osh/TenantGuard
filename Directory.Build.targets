@@ -1,0 +1,9 @@
+<Project>
+  <!-- NuGet packages can ship large native debug symbols (SkiaSharp: about 90 MB each); building and running do not need them. -->
+  <Target Name="RemoveNativePdbs" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+</Project>

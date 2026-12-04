@@ -90,3 +90,7 @@ with a different key, replaying a used refresh token.
 ## License
 
 MIT
+
+## Build platforms (4 December 2026)
+
+Owner decision: debug and local builds target `win-x64`; releases publish `linux-x64`, framework-dependent. `Directory.Build.props` sets the local default (output folders keep their names) and every publish command run on Windows must pass `-r linux-x64`. `Directory.Build.targets` leaves out the native `.pdb` files that NuGet packages ship.
